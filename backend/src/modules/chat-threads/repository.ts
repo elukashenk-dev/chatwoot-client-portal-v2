@@ -1,7 +1,6 @@
-import { createHash } from 'node:crypto'
+import { and, eq, inArray } from 'drizzle-orm'
 
-import { and, eq, inArray, sql } from 'drizzle-orm'
-
+import { createThreadBootstrapRepository } from './bootstrapRepository.js'
 import type { AppDatabase } from '../../db/client.js'
 import { portalChatMessageSends, portalChatThreads } from '../../db/schema.js'
 
@@ -56,19 +55,6 @@ function normalizeThreadContactSourceId(value: string) {
   return normalizedValue
 }
 
-function createThreadBootstrapLockKey(
-  tenantId: number,
-  chatwootContactId: number,
-) {
-  const digest = createHash('sha256')
-    .update(
-      `chat-threads:conversation-bootstrap:${tenantId}:${chatwootContactId}`,
-    )
-    .digest()
-
-  return [digest.readInt32BE(0), digest.readInt32BE(4)] as const
-}
-
 export function createChatThreadsRepository(
   db: AppDatabase,
   { tenantId }: TenantRepositoryScope,
@@ -89,23 +75,7 @@ export function createChatThreadsRepository(
   }
 
   return {
-    async transactionWithThreadBootstrapLock<T>(
-      chatwootContactId: number,
-      handler: () => Promise<T>,
-    ) {
-      const [lockKeyPartOne, lockKeyPartTwo] = createThreadBootstrapLockKey(
-        tenantId,
-        chatwootContactId,
-      )
-
-      return db.transaction(async (tx) => {
-        await tx.execute(
-          sql`SELECT pg_advisory_xact_lock(${lockKeyPartOne}, ${lockKeyPartTwo})`,
-        )
-
-        return handler()
-      })
-    },
+    ...createThreadBootstrapRepository(db, tenantId),
 
     async findSendLedgerAuthorsByMessageIds({
       messageIds,

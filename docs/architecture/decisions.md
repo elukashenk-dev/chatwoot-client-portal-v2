@@ -288,8 +288,16 @@
   id как authority. Backend валидирует thread access через tenant/session,
   linked person contact и текущие Chatwoot contact attributes, затем мапит
   thread на внутренний Chatwoot conversation через `portal_chat_threads`.
-  Chatwoot conversation создается лениво только при первом send под
-  tenant-aware advisory lock и повторным resolve внутри lock.
+  Chatwoot conversation создается лениво только при первом send через
+  tenant-scoped durable claim: короткая advisory try-lock транзакция проверяет
+  актуальную связь и фиксирует владельца/этап; внешние вызовы всегда выполняются
+  после освобождения подключения БД. Публикация связи проверяет owner token,
+  tenant/contact/inbox/connection и ожидаемую прежнюю связь. После неопределённого
+  создания выполняется только точный поиск; истечение lease не разрешает второй
+  POST. Явное восстановление нулевого результата требует подтверждённой остановки
+  прежних исполнителей и аудируемого операторского разрешения.
+  Уточнение F-LOAD-002 одобрено владельцем 2026-11-19; реализация и release gates
+  отслеживаются в `docs/roadmap/thread-bootstrap-claims-plan.md`.
 - group-правило:
   group thread доступен только если person contact пользователя содержит ID
   группового Chatwoot contact в разрешенном portal attribute list, а сам

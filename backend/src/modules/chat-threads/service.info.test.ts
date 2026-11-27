@@ -97,11 +97,12 @@ function createChatThreadsPersistenceRepositoryStub({
   initialGroupConversationId?: number | null
   initialPrivateConversationId?: number | null
 } = {}) {
-  return {
+  const repository = {
     findThreadById: vi.fn(async (id: number) => {
       if (id === 1) {
         return {
           chatwootContactId: 44,
+          chatwootContactSourceId: null,
           chatwootConversationId: initialPrivateConversationId,
           chatwootInboxId: 9,
           id: 1,
@@ -113,6 +114,7 @@ function createChatThreadsPersistenceRepositoryStub({
       if (id === 2) {
         return {
           chatwootContactId: 154,
+          chatwootContactSourceId: null,
           chatwootConversationId: initialGroupConversationId,
           chatwootInboxId: 9,
           id: 2,
@@ -123,13 +125,15 @@ function createChatThreadsPersistenceRepositoryStub({
 
       return null
     }),
-    transactionWithThreadBootstrapLock: vi.fn(
-      async <T>(_chatwootContactId: number, handler: () => Promise<T>) =>
-        handler(),
-    ),
+    claimThreadBootstrap: vi.fn(),
+    beginThreadBootstrapCreate: vi.fn(),
+    completeThreadBootstrap: vi.fn(),
+    conflictThreadBootstrap: vi.fn(),
     updateThreadConversation: vi.fn(),
+    updateThreadContactSourceId: vi.fn(),
     upsertGroupThread: vi.fn(async () => ({
       chatwootContactId: 154,
+      chatwootContactSourceId: null,
       chatwootConversationId: initialGroupConversationId,
       chatwootInboxId: 9,
       id: 2,
@@ -138,6 +142,7 @@ function createChatThreadsPersistenceRepositoryStub({
     })),
     upsertPrivateThread: vi.fn(async () => ({
       chatwootContactId: 44,
+      chatwootContactSourceId: null,
       chatwootConversationId: initialPrivateConversationId,
       chatwootInboxId: 9,
       id: 1,
@@ -145,6 +150,7 @@ function createChatThreadsPersistenceRepositoryStub({
       threadType: 'private' as const,
     })),
   }
+  return repository
 }
 
 function createService({

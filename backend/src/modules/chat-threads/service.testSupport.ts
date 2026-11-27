@@ -1,3 +1,4 @@
+import type { BootstrapClaim, ClaimInput } from './bootstrapRepository.js'
 import { vi } from 'vitest'
 
 import type { ChatThreadContactRepository } from './contactRepository.js'
@@ -62,7 +63,7 @@ export function createChatwootClientStub({
   groupContactOverrides?: Record<string, unknown>
   overrides?: Partial<ChatwootClientStub>
 } = {}): ChatwootClientStub {
-  return {
+  const client = {
     createContactInbox: vi.fn(),
     createConversation: vi.fn(),
     findContactByEmail: vi.fn(),
@@ -98,6 +99,23 @@ export function createChatwootClientStub({
     }),
     ...overrides,
   } as ChatwootClientStub
+  client.getBootstrapConnection = () => ({
+    baseUrl: 'https://chatwoot.example.test',
+    accountId: 1,
+    inboxId: 9,
+  })
+  client.findBootstrapContactSource = async (id) => {
+    const source = await client.findContactPortalInboxSourceId(id)
+    const created = client.createContactInbox.mock.results.at(-1)
+    return source ?? (created ? (await created.value)?.sourceId : null)
+  }
+  client.findBootstrapConversation = async () => {
+    const result = client.createConversation.mock.results.at(-1)
+    return result
+      ? { kind: 'one', conversation: await result.value }
+      : { kind: 'zero' }
+  }
+  return client
 }
 
 export function createChatThreadsPersistenceRepositoryStub({
@@ -126,7 +144,7 @@ export function createChatThreadsPersistenceRepositoryStub({
     threadType: 'private' as const,
   }
 
-  return {
+  const repository = {
     findThreadById: vi.fn(async (id: number) => {
       if (id === privateThread.id) {
         return privateThread
@@ -138,10 +156,57 @@ export function createChatThreadsPersistenceRepositoryStub({
 
       return null
     }),
-    transactionWithThreadBootstrapLock: vi.fn(
-      async <T>(_chatwootContactId: number, handler: () => Promise<T>) =>
-        handler(),
+    claimThreadBootstrap: vi.fn(async (input: ClaimInput) => {
+      const thread = input.threadId === 1 ? privateThread : groupThread
+      return {
+        kind: 'owned' as const,
+        claim: {
+          id: input.threadId,
+          tenantId: 1,
+          threadId: input.threadId,
+          contactId: input.contactId,
+          ...input.connection,
+          ownerToken: 'test-owner',
+          proposedSourceId: 'portal-contact:generated',
+          sourceId: null,
+          expectedSourceId: thread.chatwootContactSourceId,
+          expectedConversationId: thread.chatwootConversationId,
+          resultConversationId: null,
+          phase: 'preparing' as const,
+          leaseUntil: new Date(input.now.getTime() + 90_000),
+          createdAt: input.now,
+          updatedAt: input.now,
+        },
+      }
+    }),
+    beginThreadBootstrapCreate: vi.fn(
+      async (claim: BootstrapClaim, sourceId: string) => ({
+        ...claim,
+        sourceId,
+        phase: 'creating' as const,
+      }),
     ),
+    completeThreadBootstrap: vi.fn(
+      async (
+        claim: BootstrapClaim,
+        sourceId: string,
+        conversationId: number,
+        now: Date,
+      ) => {
+        await repository.updateThreadContactSourceId({
+          id: claim.threadId,
+          chatwootContactSourceId: sourceId,
+          now,
+        })
+        return repository.updateThreadConversation({
+          id: claim.threadId,
+          chatwootConversationId: conversationId,
+          chatwootInboxId: claim.inboxId,
+          now,
+        })
+      },
+    ),
+    conflictThreadBootstrap: vi.fn().mockResolvedValue(true),
     updateThreadConversation: vi.fn(async (input) => {
       if (input.id === privateThread.id) {
         privateThread = {
@@ -189,6 +254,7 @@ export function createChatThreadsPersistenceRepositoryStub({
     upsertGroupThread: vi.fn(async () => groupThread),
     upsertPrivateThread: vi.fn(async () => privateThread),
   }
+  return repository
 }
 
 export function createService({

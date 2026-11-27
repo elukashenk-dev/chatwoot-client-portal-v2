@@ -847,31 +847,39 @@ describe('ChatPage', () => {
         reason: 'conversation_missing',
         result: 'not_ready',
       }),
-    )
-      .mockResolvedValueOnce(createTypingSyncResponse())
-      .mockImplementationOnce(async (_input, options) => {
-        const requestBody = JSON.parse(String(options?.body)) as {
-          clientMessageKey: string
-        }
+    ).mockImplementation(async (input, options) => {
+      const url = String(input)
+      if (url === '/api/chat/threads/private%3Ame/typing') {
+        return createTypingSyncResponse()
+      }
+      if (url === '/api/chat/threads/private%3Ame/read') {
+        return createReadSyncResponse()
+      }
+      if (url !== '/api/chat/messages' || options?.method !== 'POST') {
+        throw new Error(`Unexpected request: ${url}`)
+      }
+      const requestBody = JSON.parse(String(options?.body)) as {
+        clientMessageKey: string
+      }
 
-        return createJsonResponse({
-          activeThread: privateThread,
-          reason: 'none',
-          result: 'ready',
-          sentMessage: {
-            attachments: [],
-            authorName: 'Вы',
-            authorRole: 'current_user',
-            clientMessageKey: requestBody.clientMessageKey,
-            content: 'Первое сообщение',
-            contentType: 'text',
-            createdAt: '2026-04-21T09:32:00.000Z',
-            direction: 'outgoing',
-            id: 503,
-            status: 'sent',
-          },
-        })
+      return createJsonResponse({
+        activeThread: privateThread,
+        reason: 'none',
+        result: 'ready',
+        sentMessage: {
+          attachments: [],
+          authorName: 'Вы',
+          authorRole: 'current_user',
+          clientMessageKey: requestBody.clientMessageKey,
+          content: 'Первое сообщение',
+          contentType: 'text',
+          createdAt: '2026-04-21T09:32:00.000Z',
+          direction: 'outgoing',
+          id: 503,
+          status: 'sent',
+        },
       })
+    })
 
     renderChatRoute()
 
@@ -889,7 +897,12 @@ describe('ChatPage', () => {
     await waitFor(() => {
       expect(getMessagePostCalls()).toHaveLength(1)
     })
-    expect(await screen.findByText('Первое сообщение')).toBeInTheDocument()
+    await waitFor(() => {
+      const bubble = screen
+        .getByText('Первое сообщение')
+        .closest('[data-message-id]')
+      expect(bubble).toHaveAttribute('data-message-id', '503')
+    })
 
     const requestBody = JSON.parse(
       String(getMessagePostCalls()[0]?.[1]?.body),

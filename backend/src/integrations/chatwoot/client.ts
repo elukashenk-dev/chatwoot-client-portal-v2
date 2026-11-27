@@ -1,3 +1,4 @@
+import { createChatwootBootstrapClient } from './bootstrapClient.js'
 import { normalizeEmail } from '../../lib/email.js'
 import { findChatwootContactById } from './contactLookup.js'
 import { createChatwootCustomAttributesClient } from './customAttributesClient.js'
@@ -914,6 +915,11 @@ export function createChatwootClient({
   })
 
   return {
+    ...createChatwootBootstrapClient({
+      assertConfigured,
+      requestJson,
+      fetchContactDetails,
+    }),
     async createPortalApiInbox({
       name,
     }: {

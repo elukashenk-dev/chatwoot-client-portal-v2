@@ -20,6 +20,7 @@ const timestampWithTimezone = {
 } as const
 export { portalTenants } from './tenantSchema.js'
 export * from './webhookWorkSchema.js'
+export * from './threadBootstrapSchema.js'
 
 export const portalUsers = pgTable(
   'portal_users',

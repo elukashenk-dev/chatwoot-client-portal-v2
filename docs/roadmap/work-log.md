@@ -344,6 +344,12 @@ execution-plan детали здесь не хранятся.
   `pronalogi` stays archived and Telegram bridge stays disabled. See
   [webhook-processing.md](../operations/webhook-processing.md).
 
+- Thread creation uses durable tenant-scoped claims and short transactions.
+  Slow Chatwoot requests release the database connection. Ambiguous creates
+  use bounded reconciliation and explicit operator recovery. See the
+  [bootstrap plan](./thread-bootstrap-claims-plan.md) and
+  [recovery procedure](../operations/thread-bootstrap-recovery.md).
+
 ## Recommended Next Step
 
 - Observe ordinary webhook processing after the completed production release.

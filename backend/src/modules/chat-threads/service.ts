@@ -1,3 +1,4 @@
+import type { BootstrapRepository, BootstrapClient } from './bootstrap.js'
 import type { ChatwootClient } from '../../integrations/chatwoot/client.js'
 import { ApiError } from '../../lib/errors.js'
 import type { ChatUnreadService } from '../chat-unread/service.js'
@@ -37,25 +38,22 @@ type ChatThreadsContactRepository = Pick<
   | 'listActivePortalUserContactLinks'
 >
 
-type ChatThreadsPersistenceRepository = Pick<
-  PortalChatThreadsRepository,
-  | 'findThreadById'
-  | 'transactionWithThreadBootstrapLock'
-  | 'updateThreadConversation'
-  | 'updateThreadContactSourceId'
-  | 'upsertGroupThread'
-  | 'upsertPrivateThread'
->
+type ChatThreadsPersistenceRepository = BootstrapRepository &
+  Pick<
+    PortalChatThreadsRepository,
+    'findThreadById' | 'upsertGroupThread' | 'upsertPrivateThread'
+  >
 
-type ChatThreadsChatwootClient = Pick<
-  ChatwootClient,
-  | 'createContactInbox'
-  | 'createConversation'
-  | 'findContactByEmail'
-  | 'findContactById'
-  | 'findContactPortalInboxSourceId'
-  | 'listContactConversations'
->
+type ChatThreadsChatwootClient = BootstrapClient &
+  Pick<
+    ChatwootClient,
+    | 'createContactInbox'
+    | 'createConversation'
+    | 'findContactByEmail'
+    | 'findContactById'
+    | 'findContactPortalInboxSourceId'
+    | 'listContactConversations'
+  >
 
 type CreateChatThreadsServiceOptions = {
   chatUnreadService?: Pick<ChatUnreadService, 'countUnreadByThread'>

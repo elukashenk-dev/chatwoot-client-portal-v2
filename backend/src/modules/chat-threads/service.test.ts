@@ -100,7 +100,7 @@ describe('createChatThreadsService', () => {
     )
   })
 
-  it('does not reuse previous Chatwoot conversations during normal writable bootstrap', async () => {
+  it('does not select unscoped contact history during writable bootstrap', async () => {
     const now = new Date('2026-05-15T10:00:00.000Z')
     const createConversation = vi.fn().mockResolvedValue({
       assigneeName: null,
@@ -218,7 +218,7 @@ describe('createChatThreadsService', () => {
     )
   })
 
-  it('does not reuse previous Chatwoot conversations while recovering a stale mapping', async () => {
+  it('does not select unscoped contact history while recovering a stale mapping', async () => {
     const now = new Date('2026-05-15T10:00:00.000Z')
     const createConversation = vi.fn().mockResolvedValue({
       assigneeName: null,
@@ -285,105 +285,26 @@ describe('createChatThreadsService', () => {
     )
   })
 
-  it('serializes parallel group conversation bootstrap attempts for one thread', async () => {
-    let persistedGroupConversationId: number | null = null
-    let lockQueue = Promise.resolve()
-    const createConversation = vi.fn(async () => {
-      await new Promise<void>((resolve) => {
-        setImmediate(resolve)
-      })
-      persistedGroupConversationId = 301
-
-      return {
-        assigneeName: null,
-        channelType: 'Channel::Api' as const,
-        createdAt: 1_776_000_000,
-        id: 301,
-        inboxId: 9,
-        lastActivityAt: 1_776_000_000,
-        status: 'open',
-      }
-    })
-    const chatThreadsRepository = {
-      ...createChatThreadsPersistenceRepositoryStub(),
-      findThreadById: vi.fn(async () => ({
-        chatwootContactId: 154,
-        chatwootConversationId: persistedGroupConversationId,
-        chatwootInboxId: 9,
-        id: 2,
-        portalUserId: null,
-        threadType: 'group' as const,
-      })),
-      transactionWithThreadBootstrapLock: vi.fn(
-        async <T>(_chatwootContactId: number, handler: () => Promise<T>) => {
-          const previousLock = lockQueue
-          let releaseLock!: () => void
-          lockQueue = new Promise<void>((resolve) => {
-            releaseLock = resolve
-          })
-
-          await previousLock
-
-          try {
-            return await handler()
-          } finally {
-            releaseLock()
-          }
-        },
-      ),
-      updateThreadConversation: vi.fn(async () => {
-        persistedGroupConversationId = 301
-
-        return {
-          chatwootContactId: 154,
-          chatwootConversationId: 301,
-          chatwootInboxId: 9,
-          id: 2,
-          portalUserId: null,
-          threadType: 'group' as const,
-        }
-      }),
-      upsertGroupThread: vi.fn(async () => ({
-        chatwootContactId: 154,
-        chatwootConversationId: persistedGroupConversationId,
-        chatwootInboxId: 9,
-        id: 2,
-        portalUserId: null,
-        threadType: 'group' as const,
-      })),
-    }
+  it('returns unavailable immediately when another bootstrap owns the thread', async () => {
+    const repository = createChatThreadsPersistenceRepositoryStub()
+    repository.claimThreadBootstrap.mockResolvedValue({
+      kind: 'unavailable',
+    } as never)
+    const client = createChatwootClientStub()
     const service = createService({
-      chatThreadsRepository,
-      chatwootClient: createChatwootClientStub({
-        overrides: {
-          createContactInbox: vi.fn().mockResolvedValue({
-            inboxId: 9,
-            sourceId: 'portal-contact:generated',
-          }),
-          createConversation,
-          findContactPortalInboxSourceId: vi.fn().mockResolvedValue(null),
-        },
-      }),
+      chatThreadsRepository: repository,
+      chatwootClient: client,
     })
-
-    await Promise.all([
-      service.ensureCurrentUserWritableThreadContext({
+    expect(
+      await service.ensureCurrentUserWritableThreadContext({
         threadId: 'group:154',
         userId: 7,
       }),
-      service.ensureCurrentUserWritableThreadContext({
-        threadId: 'group:154',
-        userId: 8,
-      }),
-    ])
-
-    expect(
-      chatThreadsRepository.transactionWithThreadBootstrapLock,
-    ).toHaveBeenCalledTimes(2)
-    expect(createConversation).toHaveBeenCalledTimes(1)
-    expect(
-      chatThreadsRepository.updateThreadConversation,
-    ).toHaveBeenCalledTimes(1)
+    ).toMatchObject({
+      result: 'unavailable',
+      reason: 'conversation_mapping_unavailable',
+    })
+    expect(client.createConversation).not.toHaveBeenCalled()
   })
 
   it('fails closed for a forged group thread not listed on the current person contact', async () => {

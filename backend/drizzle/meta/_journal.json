@@ -190,6 +190,13 @@
       "when": 1794841110726,
       "tag": "0026_webhook_unread_source_scope",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1795048273794,
+      "tag": "0027_thread_bootstrap_claims",
+      "breakpoints": true
     }
   ]
 }

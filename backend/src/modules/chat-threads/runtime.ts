@@ -1,11 +1,12 @@
-import { randomUUID } from 'node:crypto'
-
 import type {
   ChatwootClient,
-  ChatwootConversation,
   ChatwootContact,
 } from '../../integrations/chatwoot/client.js'
-import { ChatwootClientRequestError } from '../../integrations/chatwoot/client.js'
+import {
+  bootstrapThreadConversation,
+  type BootstrapRepository,
+  type BootstrapClient,
+} from './bootstrap.js'
 import { ApiError } from '../../lib/errors.js'
 import { assertPortalGroupContactEnabled } from './contactAttributes.js'
 import type { ChatThreadsRepository } from './repository.js'
@@ -13,8 +14,6 @@ import {
   buildContextFromThreadRecord,
   buildThreadContext,
   createUnavailableRuntimeContext,
-  mapChatwootConversation,
-  mapPersistedThreadConversation,
   parseRuntimeThreadId,
 } from './runtimeContext.js'
 import {
@@ -23,23 +22,14 @@ import {
   type CurrentUserChatThreadContext,
 } from './types.js'
 
-type ChatThreadRuntimeRepository = Pick<
-  ChatThreadsRepository,
-  | 'findThreadById'
-  | 'transactionWithThreadBootstrapLock'
-  | 'updateThreadConversation'
-  | 'updateThreadContactSourceId'
-  | 'upsertGroupThread'
-  | 'upsertPrivateThread'
->
+type ChatThreadRuntimeRepository = BootstrapRepository &
+  Pick<
+    ChatThreadsRepository,
+    'findThreadById' | 'upsertGroupThread' | 'upsertPrivateThread'
+  >
 
-type ChatThreadRuntimeChatwootClient = Pick<
-  ChatwootClient,
-  | 'createContactInbox'
-  | 'createConversation'
-  | 'findContactById'
-  | 'findContactPortalInboxSourceId'
->
+type ChatThreadRuntimeChatwootClient = BootstrapClient &
+  Pick<ChatwootClient, 'findContactById'>
 
 type PersonAttributes = {
   groupContactIds: number[]
@@ -193,183 +183,6 @@ export function createChatThreadRuntimeResolver({
     })
   }
 
-  async function ensurePortalContactInboxSourceId(contactId: number) {
-    const currentSourceId =
-      await chatwootClient.findContactPortalInboxSourceId(contactId)
-
-    if (currentSourceId) {
-      return currentSourceId
-    }
-
-    try {
-      const createdContactInbox = await chatwootClient.createContactInbox({
-        contactId,
-        sourceId: `portal-contact:${randomUUID()}`,
-      })
-
-      return createdContactInbox.sourceId
-    } catch (error) {
-      if (error instanceof ChatwootClientRequestError) {
-        return chatwootClient.findContactPortalInboxSourceId(contactId)
-      }
-
-      throw error
-    }
-  }
-
-  async function bootstrapThreadConversation(
-    context: CurrentUserChatThreadContext,
-    {
-      staleConversationId = null,
-    }: {
-      staleConversationId?: number | null
-    } = {},
-  ): Promise<CurrentUserChatThreadContext> {
-    const activeThread = context.activeThread
-    const portalChatThreadId = context.portalChatThreadId
-    const targetChatwootContactId = context.targetChatwootContactId
-
-    if (
-      !activeThread ||
-      portalChatThreadId === null ||
-      targetChatwootContactId === null
-    ) {
-      return context
-    }
-
-    return chatThreadsRepository.transactionWithThreadBootstrapLock(
-      targetChatwootContactId,
-      async () => {
-        const lockedThread =
-          await chatThreadsRepository.findThreadById(portalChatThreadId)
-
-        if (!lockedThread) {
-          return buildThreadContext({
-            ...context,
-            chatwootConversation: null,
-            reason: 'conversation_mapping_unavailable',
-            result: 'unavailable',
-          })
-        }
-        const lockedConversation = mapPersistedThreadConversation(lockedThread)
-
-        if (
-          staleConversationId !== null &&
-          lockedThread.chatwootConversationId !== staleConversationId
-        ) {
-          const recoveredConversation =
-            mapPersistedThreadConversation(lockedThread)
-
-          if (recoveredConversation) {
-            return buildThreadContext({
-              ...context,
-              chatwootContactSourceId: lockedThread.chatwootContactSourceId,
-              chatwootConversation: recoveredConversation,
-              portalChatThreadId: lockedThread.id,
-              reason: 'none',
-              result: 'ready',
-            })
-          }
-        }
-
-        if (lockedConversation && staleConversationId === null) {
-          return buildThreadContext({
-            ...context,
-            chatwootContactSourceId: lockedThread.chatwootContactSourceId,
-            chatwootConversation: lockedConversation,
-            reason: 'none',
-            result: 'ready',
-          })
-        }
-
-        let sourceId: string | null
-
-        try {
-          sourceId = await ensurePortalContactInboxSourceId(
-            targetChatwootContactId,
-          )
-        } catch (error) {
-          return createUnavailableRuntimeContext({
-            activeThread,
-            currentUserEmail: context.currentUserEmail,
-            currentUserName: context.currentUserName,
-            error,
-            linkedContactId: context.linkedContactId,
-            portalChatThreadId,
-            targetChatwootContactId,
-            threadType: context.threadType,
-          })
-        }
-
-        if (!sourceId) {
-          return context
-        }
-
-        const sourceThread =
-          await chatThreadsRepository.updateThreadContactSourceId({
-            chatwootContactSourceId: sourceId,
-            id: lockedThread.id,
-            now: now(),
-          })
-
-        if (!sourceThread) {
-          return buildThreadContext({
-            ...context,
-            chatwootConversation: null,
-            reason: 'conversation_mapping_unavailable',
-            result: 'unavailable',
-          })
-        }
-
-        let conversation: ChatwootConversation
-
-        try {
-          conversation = await chatwootClient.createConversation({
-            contactId: targetChatwootContactId,
-            sourceId,
-          })
-        } catch (error) {
-          return createUnavailableRuntimeContext({
-            activeThread,
-            currentUserEmail: context.currentUserEmail,
-            currentUserName: context.currentUserName,
-            error,
-            linkedContactId: context.linkedContactId,
-            portalChatThreadId,
-            targetChatwootContactId,
-            threadType: context.threadType,
-          })
-        }
-
-        const updatedThread =
-          await chatThreadsRepository.updateThreadConversation({
-            chatwootConversationId: conversation.id,
-            chatwootInboxId: conversation.inboxId,
-            id: lockedThread.id,
-            now: now(),
-          })
-
-        if (!updatedThread) {
-          return buildThreadContext({
-            ...context,
-            chatwootConversation: null,
-            reason: 'conversation_mapping_unavailable',
-            result: 'unavailable',
-          })
-        }
-
-        return buildThreadContext({
-          ...context,
-          chatwootContactSourceId: sourceThread.chatwootContactSourceId,
-          chatwootConversation: mapChatwootConversation(conversation),
-          portalChatThreadId: updatedThread.id,
-          reason: 'none',
-          result: 'ready',
-        })
-      },
-    )
-  }
-
   return {
     async ensureCurrentUserWritableThreadContext({
       threadId,
@@ -391,7 +204,13 @@ export function createChatThreadRuntimeResolver({
         context.result === 'not_ready' &&
         context.reason === 'conversation_missing'
       ) {
-        return bootstrapThreadConversation(context)
+        return bootstrapThreadConversation({
+          context,
+          repository: chatThreadsRepository,
+          client: chatwootClient,
+          refresh: () => resolveCurrentUserThread({ threadId, userId }),
+          now,
+        })
       }
 
       return context
@@ -415,7 +234,12 @@ export function createChatThreadRuntimeResolver({
         context.result === 'ready' &&
         context.chatwootConversation?.id === staleConversationId
       ) {
-        return bootstrapThreadConversation(context, {
+        return bootstrapThreadConversation({
+          context,
+          repository: chatThreadsRepository,
+          client: chatwootClient,
+          refresh: () => resolveCurrentUserThread({ threadId, userId }),
+          now,
           staleConversationId,
         })
       }
@@ -424,7 +248,13 @@ export function createChatThreadRuntimeResolver({
         context.result === 'not_ready' &&
         context.reason === 'conversation_missing'
       ) {
-        return bootstrapThreadConversation(context)
+        return bootstrapThreadConversation({
+          context,
+          repository: chatThreadsRepository,
+          client: chatwootClient,
+          refresh: () => resolveCurrentUserThread({ threadId, userId }),
+          now,
+        })
       }
 
       return context
