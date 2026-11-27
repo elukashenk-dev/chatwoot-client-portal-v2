@@ -4810,6 +4810,11 @@ recovery_rejects_unsafe_history_and_validates_archived_evidence() {
     if recover_command >"$output" 2>&1; then fail "accepted $variant history"; fi
     [[ "$(grep -c '^status=' "$output")" == 1 ]] || fail 'failure status duplicated'
     [[ ! -e "$app/.release-state/recovery/journal.txt" && -f "$app/.release-state/previous" ]] || fail 'unsafe history mutated baseline'
+    if [[ "$variant" == symlink ]]; then
+      [[ "$(readlink -- "$old_file")" == "$app/.env.production" ]] || fail 'recovery changed the history symlink'
+      # Later prepare cases scan the shared test directory for leaked secrets.
+      unlink -- "$old_file"
+    fi
   done
   setup_recovery_fixture "$FUNCNAME-resume"
   app="$REMOTE_TEST_ROOT/app"; output="$CASE_ROOT/output"
