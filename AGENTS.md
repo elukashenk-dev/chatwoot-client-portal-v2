@@ -144,16 +144,18 @@
 
 ## No Backward Compatibility Rule
 
-- `chatwoot-client-portal-v2` сейчас разрабатывается как новый продукт. Все
-  portal users, portal-owned browser caches, local storage, IndexedDB records,
-  portal database rows and tenant data считаются тестовыми, пока отдельное
-  архитектурное решение явно не объявит их реальными клиентскими данными.
-- Проект не поддерживает старые версии portal runtime, старые browser storage
-  formats, старые API/contracts, старые env names, старые frontend components,
-  старые CSS hooks или старые portal-owned DB rows ради обратной совместимости.
-- Если меняется contract или storage/data shape, старое поле, reader, writer,
-  fallback, test fixture и документацию нужно удалить в этом же scope. Старый
-  cache/data можно отбросить и пересоздать через новый online/bootstrap flow.
+Портал обслуживает реальных пользователей. Миграции и обновления рабочей
+установки сохраняют учётные записи, связи диалогов, сообщения в очереди и
+другие клиентские данные. Архивирование tenant сохраняет его данные.
+Физическое удаление конкретного tenant — отдельная операция по явному
+решению владельца. Для восстановления Netcup действует
+[процедура M4](../lancora-production-infrastructure/docs/runbooks/netcup-m4-cutover-20261119.md).
+
+- В изолированной разработке тестовые строки и фикстуры можно пересоздавать.
+- Устаревшие API, env names, frontend components и CSS hooks можно удалять
+  вместе с их заменой. При изменении схемы production данные мигрируются.
+  Восстанавливаемый из backend кэш можно пересоздать при следующем входе.
+  Локальные данные пользователя, ожидающие отправки, сохраняются.
 - Временный compatibility shim допустим только по явному решению пользователя.
   Он должен быть time-boxed: с documented reason, removal trigger и отдельным
   follow-up/finding, чтобы не остаться постоянным legacy layer.
@@ -166,7 +168,7 @@
 Когда возникают вопросы по Chatwoot:
 
 1. сначала смотреть официальную документацию Chatwoot;
-2. если в документации нет ответа — смотреть `../chatwoot-ce-stable`.
+2. сверять поведение с точными исходниками установленной версии из [инфраструктурного runbook](../lancora-production-infrastructure/docs/runbooks/netcup-provgroup-source-baseline.md).
 
 - Для portal-specific решений source of truth - текущий код и документы
   `chatwoot-client-portal-v2`.

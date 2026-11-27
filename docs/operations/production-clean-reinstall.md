@@ -1,9 +1,13 @@
-# MT-10 Production Clean Reinstall Runbook
+# Historical MT-10 Clean Reinstall on Yandex
 
-Status: executed for the current clean production reinstall; keep as the
-operator checklist for future portal-only clean redeploys.
+Historical MT-10 reinstall on Yandex. Its reset steps, tenant list and paths
+belong to that installation. The accepted Netcup baseline and forward recovery
+for customer data are recorded in [production server notes](production-server-notes.md).
 
-Target VM: `ubuntu@93.77.166.238`
+**Do not execute this reset or bootstrap on Netcup or the fenced Timeweb source.**
+Use the [M4 post-write recovery procedure](../../../lancora-production-infrastructure/docs/runbooks/netcup-m4-cutover-20261119.md) for the accepted installation.
+
+Historical target VM: `ubuntu@93.77.166.238`
 
 Chatwoot domain: `https://app.lancora.ru`
 
@@ -53,7 +57,7 @@ Only these portal-owned resources may be removed/recreated:
 - portal-owned `.env.production`, `.install`, logs and generated artifacts;
 - portal-owned Nginx site for `lk.provgroup.ru`, if present.
 
-## Current Production Assumptions
+## Assumptions at the time of the Yandex reinstall
 
 Before executing, verify all of these:
 
@@ -161,7 +165,7 @@ disposable or has been backed up and restored elsewhere.
 Use this path when the portal database must be recreated from a clean schema,
 but production tenant/runtime secrets must not be re-entered manually.
 
-This is the current production-safe clean reinstall model for the two active
+The Yandex reinstall used this procedure for its two then-active
 tenants:
 
 ```text

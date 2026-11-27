@@ -1,8 +1,9 @@
 # F-LOAD-002 — короткие транзакции создания диалога
 
-Owner approval19November2026: include this portal fix in Netcup migration before
-DNS. Source baseline d85cb9a plus independently verified F-LOAD-003 pool fix.
-Current branch `fix/thread-bootstrap-claims`; no commit/push/production change.
+On 19 November 2026 the owner approved this portal fix for the Netcup migration
+before DNS cutover. The candidate was built from `d85cb9a` and the uncommitted
+changes on `fix/thread-bootstrap-claims`, including the independently verified
+pool fix. Commit `c2847fc` subsequently recorded the accepted backend sources.
 Architecture amendment to D-019: serialize short local state transitions with a
 tenant/contact advisory **try** lock; never hold transaction/connection over I/O.
 Browser contract, private/group access, messages and send ledger stay unchanged.
@@ -152,3 +153,10 @@ The two closed finding files were removed after docs-preservation audit as
 required by AGENTS.md Findings Workflow; this plan retains their closure record.
 Evidence/reviews live in lancora-production-infrastructure evidence/2026-11-18-netcup-m3
 and docs/reviews/netcup-m3-portal-bootstrap-code-20261119.md.
+
+## Production acceptance — 2026-11-20
+
+M4 installed the verified claims backend and applied 0027 on Netcup.
+The owner confirmed new conversation delivery, the agent reply in the portal,
+the staff-only note and an existing attachment. Exact deployed identity and
+tenant status are in [production server notes](../operations/production-server-notes.md).

@@ -1,80 +1,28 @@
 # Production Server Notes
 
-Этот файл хранит только устойчивые факты о production VM и ограничения для
-безопасного развертывания `chatwoot-client-portal-v2`.
+## Netcup с 20 ноября 2026
 
-Актуальные executable runbooks:
+| Сервис | Принятое состояние |
+| --- | --- |
+| Chatwoot | 4.20.0, `app.lancora.ru`, меню «Компании» восстановлено |
+| Портал | `lk.provgroup.ru`, tenant `provgroup`, Chatwoot account 1, API inbox 5 |
+| Backend | OCI digest `sha256:96c0bfb9abecea66a56d2c8ba486aab81ed7490e0f74bd1deb1bdad40cdda2c8`, 28 миграций до `0027` включительно |
+| Архив | Данные `pronalogi` сохранены, публичный vhost и продление сертификата отключены |
 
-```text
-docs/operations/production-deployment.md
-docs/operations/production-clean-reinstall.md
-docs/operations/mt-10-deployment-runbooks.md
-```
+Netcup `62.83.74.182` принимает рабочие записи. Исходная VM Timeweb
+ограждена от записи. В базе портала сохраняются реальные данные клиентов.
+Для эксплуатации и следующего обновления использовать
+[инфраструктурный runbook](../../../lancora-production-infrastructure/docs/runbooks/netcup-provgroup-source-baseline.md).
+Для воспроизведения backend поверх `d85cb9aa57be3e36c3b1c2bde35c452d06abfe84`
+берутся 24 файла из раздела `backend/` [манифеста исходников](../../../lancora-production-infrastructure/evidence/2026-11-18-netcup-m3/portal-claims-candidate-manifest.json).
+SHA-256 манифеста — `b69635ed99c4cf81344495568f0aeadaca7db47f5742b6403fd8787a8a66f615`.
+Коммит портала `c2847fc` фиксирует эти исходники в Git. Его каталог
+`backend/` соответствует базе с применёнными 24 файлами из манифеста.
 
-## Текущее Production Окружение
+## Исторические сведения до переноса
 
-- Production Chatwoot и портал работают на Timeweb VM `5.129.253.99`.
-- Актуальная инфраструктурная inventory и installed-state evidence хранятся
-  в соседнем `lancora-production-infrastructure/inventory/servers.yaml`.
-- Прежняя Yandex VM `93.77.166.238` — остановленный rollback-сервер, не цель
-  обычного portal deploy.
-- Chatwoot используется реальными production users.
-- Chatwoot core, база Chatwoot и application files Chatwoot не должны
-  изменяться в рамках работы над portal v2.
-- Portal deploy должен использовать isolated portal database и tenant-aware
-  runtime config.
-
-## Домены
-
-Основной product/landing domain:
-
-```text
-lancora.ru
-```
-
-Primary production Chatwoot admin:
-
-```text
-app.lancora.ru
-```
-
-No legacy Chatwoot host is part of the active production runtime baseline.
-
-Production portal:
-
-```text
-lk.provgroup.ru
-```
-
-Customer portal domains:
-
-```text
-lk.provgroup.ru
-lk.pronalogi.pro
-```
-
-Both active production tenants use Chatwoot base URL
-`https://app.lancora.ru`:
-
-```text
-provgroup -> Chatwoot account 1, API Channel inbox 5
-pronalogi -> Chatwoot account 2, API Channel inbox 6
-```
-
-`lk.pronalogi.pro` has host Nginx ingress, a Let’s Encrypt certificate and an
-active `pronalogi` portal tenant.
-
-Дополнительный DNS, который может указывать на ту же VM:
-
-```text
-portal.provgroup.ru
-```
-
-Текущая production convention для новых клиентов:
-
-```text
-lk.<client-domain>
-```
+Ниже приведены прежние параметры VM, примеры команд, путей и конфигурации
+Timeweb. Адреса, пути и команды Netcup определяет инфраструктурный runbook.
 
 ## VM И Доступ
 

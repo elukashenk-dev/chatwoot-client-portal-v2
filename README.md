@@ -41,17 +41,18 @@ Tenant-aware клиентский PWA-портал поверх Chatwoot для 
 - read-only `Профиль` with avatar upload synced to the linked Chatwoot contact;
 - group member avatars through portal proxy URLs and `Поддержка` badge for
   support blocks in group transcript;
-- destructive clean-schema reset: old portal users и old chat mappings не
-  сохраняются;
+- рабочие миграции сохраняют пользователей портала и их связи с диалогами
+  Chatwoot;
 - primary production Chatwoot admin/runtime URL:
   `https://app.lancora.ru`;
 - no legacy Chatwoot host is part of the active production runtime baseline;
-- production portal tenants include `https://lk.provgroup.ru` and
-  `https://lk.pronalogi.pro`.
+- Netcup serves `https://lk.provgroup.ru` for the active tenant `provgroup`.
+  `pronalogi` is archived. Its data is retained and its host is unpublished.
 
-Текущий operations baseline: exact-commit staged release с отдельными
-`prepare` и `activate`; первая реальная production rehearsal требует отдельного
-явного одобрения.
+20 ноября 2026 владелец принял портал на Netcup с Chatwoot 4.20.0.
+Backend собран из `fix/thread-bootstrap-claims` поверх `d85cb9a`, с миграцией
+`0027`. Точные идентификаторы образа и исходников приведены в
+[production server notes](docs/operations/production-server-notes.md).
 
 ## Карта документации
 

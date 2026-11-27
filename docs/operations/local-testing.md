@@ -12,7 +12,7 @@ bootstrap tenants, dev servers и auto-checks.
 
 - Node.js 24.x;
 - Docker Desktop;
-- Chatwoot CE `v4.15.1`: `http://127.0.0.1:3000`;
+- Chatwoot CE 4.20.0 с принятыми доработками: `http://127.0.0.1:3000`;
 - Mailpit UI: `http://127.0.0.1:8025`;
 - Mailpit SMTP: `127.0.0.1:1025`.
 
@@ -33,9 +33,9 @@ metadata в portal Postgres, бинарные файлы в S3-compatible object
 - `worker` (`Sidekiq`) выполняет фоновые задачи, включая realtime-события;
 - `vite` собирает frontend Chatwoot для локального интерфейса агента.
 
-Chatwoot `v4.15.1` по умолчанию блокирует webhook-запросы на loopback/private
+Chatwoot по умолчанию блокирует webhook-запросы на loopback/private
 адреса. Локальные tenant hosts `*.127.0.0.1.nip.io` резолвятся в `127.0.0.1`,
-поэтому в `/home/evluk/projects/chatwoot-ce-stable/.env` требуется:
+поэтому в `.env` изолированной копии Chatwoot требуется:
 
 ```bash
 SAFE_FETCH_ALLOW_PRIVATE_NETWORK=true
@@ -47,10 +47,13 @@ SafeFetch обращаться ко всем private-network адресам, а 
 Без нее API Channel webhook получает SSRF-отказ, и Chatwoot помечает уже
 сохранённые сообщения как `failed`.
 
-Запускать их вместе в отдельном терминале:
+Для запуска взять отдельную рабочую копию принятого релиза и задать её путь в
+`CHATWOOT_TEST_CHECKOUT`. Точные исходники приведены в
+[runbook поддержки](../../../lancora-production-infrastructure/docs/runbooks/netcup-provgroup-source-baseline.md).
 
 ```bash
-cd /home/evluk/projects/chatwoot-ce-stable
+cd "${CHATWOOT_TEST_CHECKOUT:?set the isolated Chatwoot checkout path}"
+nvm use && node --version
 export PATH="$HOME/.rbenv/bin:$PATH"
 eval "$(rbenv init - bash)"
 bundle exec foreman start -f Procfile.dev
@@ -65,13 +68,12 @@ realtime-задача остается в Redis. В результате аге�
 
 ```bash
 curl -fsS http://127.0.0.1:3000/api
-pgrep -af 'puma .*chatwoot-ce-stable|sidekiq .*chatwoot-ce-stable|vite.*development'
 ```
 
 Ожидание:
 
-- API возвращает `"version":"4.15.1"`;
-- в списке есть Puma, Sidekiq и Vite;
+- API возвращает `"version":"4.20.0"`;
+- в выводе Foreman для выбранной копии запущены Puma, Sidekiq и Vite;
 - `queue_services:"ok"` само по себе недостаточно: эта строка подтверждает
   доступность Redis, но не наличие запущенного Sidekiq worker.
 

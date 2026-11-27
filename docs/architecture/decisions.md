@@ -23,8 +23,8 @@
   portal с одним tenant.
 - причина:
   shared и dedicated режимы должны жить в одной архитектуре без двух кодовых
-  баз. Проект еще не в production, поэтому foundation можно менять правильно,
-  не сохраняя single-tenant модель ради совместимости.
+  баз. Эту архитектуру выбрали до запуска портала. Для изменений рабочей
+  схемы после запуска действуют правила сохранения данных из D-027.
 
 ## D-002. Browser не получает Chatwoot authority
 
@@ -318,18 +318,11 @@
 ## D-020. Portal schema очищается под thread-only baseline
 
 - дата: `2026-05-16`
-- решение:
-  так как портал еще не используется реальными клиентами, сохранять старые
-  portal users и старые chat mappings не нужно. Portal DB можно destructive
-  reset-ить, а migration history сжать в один clean baseline. Целевая схема
-  содержит `portal_chat_threads` как единственную таблицу chat thread mapping,
-  а send ledger scope строится только через
+- В мае 2026 года в изолированной тестовой базе пересоздали пользователей и связи
+  диалогов и объединили историю миграций. Таблица `portal_chat_threads` стала
+  единственным хранилищем связей диалогов. Отправки идентифицируются по
   `tenant_id + portal_chat_thread_id + user_id + client_message_key`.
-- причина:
-  это убирает transitional слой до выхода к реальным клиентам и оставляет
-  production baseline проще: browser работает только с `threadId`, backend
-  хранит только thread-owned mappings, а старые portal данные не считаются
-  обязательством совместимости.
+- Это решение было разовым. Для клиентских данных рабочей установки действует D-027.
 
 ## D-021. Служебные portal traces имеют retention policy
 
@@ -465,30 +458,19 @@
   keeps Chatwoot core untouched while preserving portal backend authority,
   encrypted tenant secrets and Host-based tenant resolution.
 
-## D-027. Portal-owned compatibility is not preserved before real-customer data
+## D-027. Сохранение клиентских данных при обновлениях
 
-- дата: `2026-06-23`
-- решение:
-  `chatwoot-client-portal-v2` is still a new product. Portal-owned users,
-  browser caches, local storage, IndexedDB records, portal database rows,
-  tenant fixtures, API contracts, env names, frontend components and CSS hooks
-  are not backward-compatibility obligations until a separate architecture
-  decision explicitly marks real customer data/runtime compatibility as
-  required. When a portal-owned contract or data shape changes, the old field,
-  reader, writer, fallback, fixture, test and documentation must be removed in
-  the same scope. Old portal-owned cache/data may be discarded and recreated by
-  the new online/bootstrap flow.
-- граница:
-  A temporary compatibility shim is allowed only after explicit user approval,
-  with a documented reason, removal trigger and follow-up/finding. This decision
-  does not allow destructive changes to Chatwoot-owned production data:
-  Chatwoot remains an external system of record and is changed only by separate
-  explicit decision.
-- причина:
-  The project is still before real customer-data compatibility commitments.
-  Keeping legacy layers for test-only portal data makes the runtime harder to
-  reason about, hides obsolete assumptions and conflicts with the clean-baseline
-  approach already used for portal schema and tenant runtime.
+- Принято 2026-06-23 для тестового портала. Область действия уточнена после
+  приёмки рабочей установки на Netcup 2026-11-20.
+- Миграции сохраняют клиентские данные и связи с Chatwoot, в том числе для
+  архивных tenants. Физическое удаление отдельного tenant требует явного
+  решения владельца с указанием систем, в которых удаляются данные.
+  Восстановление рабочей установки описано в [процедуре M4](../../../lancora-production-infrastructure/docs/runbooks/netcup-m4-cutover-20261119.md).
+- В изолированной разработке тестовые строки и фикстуры можно пересоздавать.
+  Устаревшие контракты, env names, компоненты и CSS hooks удаляются вместе с
+  заменой. Временная совместимость требует решения владельца, причины и условия
+  удаления. В браузере пересоздавать можно кэш, который восстанавливается с
+  сервера. Локальные сообщения, ожидающие отправки, сохраняются.
 
 ## D-028. Customer sessions use bounded idle renewal
 

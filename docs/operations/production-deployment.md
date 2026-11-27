@@ -18,13 +18,12 @@ Routine code releases do not have a dirty/WIP preview mode, a bridge-only
 deployment path, or a local production-authority bypass. Review a device build
 in local development or in a separately designed non-production environment.
 
-Current VM access and installed-state evidence are maintained in the sibling
-`lancora-production-infrastructure` repository (`inventory/servers.yaml`).
-The active portal VM is Timeweb `lancora@5.129.253.99`; the former Yandex
-`ubuntu@93.77.166.238` is stopped rollback infrastructure, not a release target.
-Confirm access metadata against that inventory and the server before each release.
-Identity/known-hosts paths below are examples; use the operator's existing trusted
-files, without replacing SSH host trust.
+Netcup has served production since 20 November 2026. The accepted backend
+includes the claims overlay and schema 0027. The examples below describe the
+staged protocol used on the former installation. Before preparing a Netcup
+release, reconcile its actual Compose layout, image IDs, active tenant and
+recovery records against the installed baseline. The source VM remains fenced.
+See the [Netcup runbook](../../../lancora-production-infrastructure/docs/runbooks/netcup-provgroup-source-baseline.md).
 
 ## Routine Staged Release
 
@@ -47,10 +46,10 @@ fresh `origin/main` match and a full lowercase SHA contained in that history.
 commit="$(git rev-parse HEAD)"
 
 scripts/deploy-production-staged.sh prepare \
-  --host=lancora@5.129.253.99 \
+  --host="${PORTAL_RELEASE_HOST:?verified release host required}" \
   --ssh-port=22 \
   --identity-file="$HOME/.ssh/production_deploy_key" \
-  --app-path=/opt/chatwoot-client-portal-v2 \
+  --app-path="${PORTAL_RELEASE_ROOT:?verified staged release root required}" \
   --commit="$commit" \
   --known-hosts-file="$HOME/.ssh/production_known_hosts"
 ```
@@ -79,10 +78,10 @@ Only after a separate approval, activate that exact prepared SHA:
 
 ```bash
 scripts/deploy-production-staged.sh activate \
-  --host=lancora@5.129.253.99 \
+  --host="${PORTAL_RELEASE_HOST:?verified release host required}" \
   --ssh-port=22 \
   --identity-file="$HOME/.ssh/production_deploy_key" \
-  --app-path=/opt/chatwoot-client-portal-v2 \
+  --app-path="${PORTAL_RELEASE_ROOT:?verified staged release root required}" \
   --commit="$commit" \
   --known-hosts-file="$HOME/.ssh/production_known_hosts"
 ```
@@ -142,10 +141,10 @@ for older preparations, read the checksum of that exact server manifest first.
 
 ```bash
 scripts/deploy-production-staged.sh cancel-prepared \
-  --host=lancora@5.129.253.99 --ssh-port=22 \
+  --host="${PORTAL_RELEASE_HOST:?verified release host required}" --ssh-port=22 \
   --identity-file="$HOME/.ssh/production_deploy_key" \
   --known-hosts-file="$HOME/.ssh/production_known_hosts" \
-  --app-path=/opt/chatwoot-client-portal-v2 \
+  --app-path="${PORTAL_RELEASE_ROOT:?verified staged release root required}" \
   --commit=<FULL_CANDIDATE_SHA> \
   --manifest-sha256=<ORIGINAL_MANIFEST_SHA256> \
   --approval-ref=<APPROVED_CANCELLATION_REFERENCE>
@@ -197,10 +196,10 @@ network settings and the missing previous release. Only then approve
 
 ```bash
 scripts/deploy-production-staged.sh recover-baseline \
-  --host=lancora@5.129.253.99 --ssh-port=22 \
+  --host="${PORTAL_RELEASE_HOST:?verified release host required}" --ssh-port=22 \
   --identity-file="$HOME/.ssh/production_deploy_key" \
   --known-hosts-file="$HOME/.ssh/production_known_hosts" \
-  --app-path=/opt/chatwoot-client-portal-v2 \
+  --app-path="${PORTAL_RELEASE_ROOT:?verified staged release root required}" \
   --commit=<VERIFIED_CURRENT_FULL_SHA> \
   --retire-missing-previous=<VERIFIED_MISSING_PREVIOUS_FULL_SHA> \
   --backend-host-gateway=app.lancora.ru \

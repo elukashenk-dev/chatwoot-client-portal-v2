@@ -36,13 +36,13 @@ execution-plan детали здесь не хранятся.
   shared SaaS остается целевой моделью для многих tenants.
 - Single-tenant `CHATWOOT_*` runtime compatibility удалена; bootstrap идет
   через tenant-owned `DEFAULT_TENANT_CHATWOOT_*`.
-- Clean schema baseline принят: `portal_chat_threads` является единственной
-  portal chat mapping schema, migration history сжата, старые portal users и
-  старые chat mappings не сохраняются.
+- При первоначальной сборке тестовой схемы старые portal users и chat mappings
+  были сброшены. Связи диалогов хранятся в `portal_chat_threads`. После M4
+  миграции на Netcup сохраняют клиентские данные.
 - Portal maintenance cleanup добавлен для service traces: send ledger,
   webhook deliveries, expired rate-limit buckets, sessions and verification
   records; Chatwoot-owned data and `portal_chat_threads` не удаляются.
-- Local integration baseline aligned with Chatwoot CE `v4.15.1`: development
+- Local integration targets the accepted Chatwoot CE 4.20.0 build: development
   runtime запускает Puma, Sidekiq и Vite вместе, а trusted
   `*.127.0.0.1.nip.io` API Channel webhooks используют local-only SafeFetch
   private-network opt-in.
@@ -102,9 +102,8 @@ execution-plan детали здесь не хранятся.
 
 ## Production Baseline
 
-- Production Chatwoot uses the existing 4.17.1-based deployment (source
-  `4feb653c44ffb7ad8e608f8f640630ac1c0652c1`, verified 2026-11-16); portal
-  webhook signing uses the tenant API Channel `channel_api.secret`.
+- Production Chatwoot runs 4.20.0 on Netcup. Portal webhook signing uses
+  the tenant API Channel `channel_api.secret`.
 - Primary production Chatwoot admin/runtime URL is `https://app.lancora.ru`;
   no legacy Chatwoot host is part of the active production runtime baseline.
 - Production portal is deployed at `https://lk.provgroup.ru` as tenant-aware
@@ -232,10 +231,9 @@ execution-plan детали здесь не хранятся.
   flow remains mandatory for high-risk auth/security/migration/runtime work,
   while low-risk docs/UI-polish work should avoid duplicate subagent/review
   cycles and verbose generated-output churn.
-- Portal-owned backward compatibility is not preserved before a separate
-  real-customer data decision: old portal cache/data/API/env/UI contracts are
-  removed in the same scope when replaced, unless the user explicitly approves a
-  temporary compatibility shim with a removal trigger.
+- После приёмки M4 миграции сохраняют клиентские данные. Правила очистки
+  тестовых строк действуют в изолированной разработке. См. D-027 в
+  [архитектурных решениях](../architecture/decisions.md).
 - Tenant legal document and support contact baseline is implemented:
   tenant admins upload active terms/privacy documents as PDF/DOCX/TXT without
   inline editing, backend stores extracted active versions in portal DB,
@@ -339,23 +337,22 @@ execution-plan детали здесь не хранятся.
 
 - Chatwoot message webhooks now commit dedupe and durable bounded work before
   acknowledgement; background processing recovers after restart and preserves
-  unread/read ordering with source-scoped message-ID watermarks. This baseline
-  runs on Timeweb production as `4f83429`; `provgroup` is the active tenant,
+  unread/read ordering with source-scoped message-ID watermarks. Timeweb ran
+  this baseline as `4f83429` before the Netcup cutover; `provgroup` is the active tenant,
   `pronalogi` stays archived and Telegram bridge stays disabled. See
   [webhook-processing.md](../operations/webhook-processing.md).
 
-- Thread creation uses durable tenant-scoped claims and short transactions.
-  Slow Chatwoot requests release the database connection. Ambiguous creates
-  use bounded reconciliation and explicit operator recovery. See the
-  [bootstrap plan](./thread-bootstrap-claims-plan.md) and
-  [recovery procedure](../operations/thread-bootstrap-recovery.md).
+- Thread creation now uses durable tenant-scoped claims and short transactions;
+  slow Chatwoot requests no longer retain database connections. Ambiguous
+  creation has bounded reconciliation and explicit operator recovery. The two
+  bootstrap findings are closed (the unrelated multi-instance realtime finding
+  remains deferred); the owner accepted the claims backend with schema 0027 on Netcup on
+  20 November. See
+  [thread-bootstrap-claims-plan.md](./thread-bootstrap-claims-plan.md) and
+  [thread-bootstrap-recovery.md](../operations/thread-bootstrap-recovery.md).
 
 ## Recommended Next Step
 
-- Observe ordinary webhook processing after the completed production release.
-  No message resend or old Chatwoot status repair is part of the fix. Release
-  evidence and the forward-only recovery boundary are in
-  [webhook-durable-ack-plan.md](./webhook-durable-ack-plan.md).
 - PWA share-target code is already in `main`;
   complete the real-device platform smoke from `F-PWA-006` before advertising
   system sharing support.

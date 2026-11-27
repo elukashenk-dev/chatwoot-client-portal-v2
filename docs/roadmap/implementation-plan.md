@@ -61,8 +61,8 @@ stable docs.
 - Chatwoot remains system of record for contacts/conversations/messages/files;
 - portal backend owns auth/session/profile/proxy/send/realtime/read/typing and
   notification boundaries;
-- clean production source is tracked through `origin/main` and
-  `DEPLOY_SOURCE.txt`.
+- the accepted Netcup backend is bound to the claims source manifest, OCI
+  image digest and migration 0027 in [production server notes](../operations/production-server-notes.md).
 
 ## Current Roadmap
 
@@ -70,7 +70,8 @@ stable docs.
 
 Пользователь согласовал закрытие `F-OPS-008`: выпуск backend/web без запуска
 неиспользуемого Telegram bridge и проверяемое восстановление migrated baseline.
-Реализация и independent review завершены; production rollout ожидает согласования.
+Реализация и independent review завершены. Этапы подготовки на Timeweb
+сохранены в плане. Текущий релиз Провгрупп принят на Netcup 20 ноября.
 Scope и evidence: [portal-only-release-plan.md](./portal-only-release-plan.md).
 Production recovery, prepare и activate сохраняют отдельные approval boundaries.
 

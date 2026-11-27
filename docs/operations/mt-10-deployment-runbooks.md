@@ -1,7 +1,8 @@
 # MT-10 Deployment And Operations Runbook
 
-Status: current operations source of truth for deployment, runbooks and
-operational readiness.
+Portal operations index. For the Netcup installation accepted on 20 November,
+start with [production server notes](production-server-notes.md). Only
+`provgroup` is published. The MT-10 examples below retain their historical scope.
 
 ## Purpose
 
@@ -17,7 +18,7 @@ runbooks instead of duplicating every low-level command.
 
 - dedicated one-tenant production install on the current one-VM stack;
 - routine staged deploy from a clean reviewed commit;
-- clean reinstall/reconfigure of portal-owned runtime;
+- clean reinstall of a disposable portal installation;
 - operator CLI tenant creation through Chatwoot Platform API and portal DB;
 - operator CLI tenant archive/deprovision flow with explicit confirmation;
 - tenant Chatwoot account reconciliation for drift detection;
@@ -58,7 +59,7 @@ automation around:
 
 - Routine deploy guardrails:
   `docs/operations/production-deployment.md`
-- Clean reinstall/reconfigure runbook:
+- Historical Yandex reinstall record:
   `docs/operations/production-clean-reinstall.md`
 - Stable production VM facts:
   `docs/operations/production-server-notes.md`
@@ -161,7 +162,7 @@ sudo systemctl restart chatwoot-web.1.service chatwoot-worker.1.service
 Verify:
 
 ```bash
-curl -fsS https://lk.pronalogi.pro/api/health
+curl -fsS https://lk.provgroup.ru/api/health
 curl -fsS https://app.lancora.ru/api
 ```
 
@@ -241,22 +242,10 @@ baseline recovery is an explicit operation in the canonical deployment guide.
 
 ## Clean Reinstall Or Reconfigure
 
-Use the clean reinstall runbook only when portal-owned production runtime must
-be recreated or deeply reconfigured.
-
-Runbook:
-
-```text
-docs/operations/production-clean-reinstall.md
-```
-
-Default clean reinstall must preserve these production volumes:
-
-- `chatwoot-client-portal-v2_portal-db-data`;
-- `chatwoot-client-portal-v2_portal-object-storage-data`.
-
-Destructive volume reset is allowed only after explicit operator approval and a
-verified backup/restore plan.
+For Netcup, use the [M4 forward-recovery procedure](../../../lancora-production-infrastructure/docs/runbooks/netcup-m4-cutover-20261119.md).
+It preserves both application databases, post-write files, queues and the archived
+tenant. The [Yandex reinstall record](production-clean-reinstall.md) documents the
+former installation. Its volume reset would discard Netcup customer data.
 
 ## Dedicated One-Tenant Provisioning
 
@@ -469,7 +458,7 @@ Minimum acceptance before production shared SaaS:
 - per-tenant smoke covers auth, chat, admin branding, webhook delivery and PWA
   manifest.
 
-### Current Accepted Production Smoke Baseline
+### Historical MT-10 Production Smoke
 
 As of 2026-06-23, the central Chatwoot admin/runtime URL is
 `https://app.lancora.ru`.
