@@ -47,7 +47,8 @@ Tenant-aware клиентский PWA-портал поверх Chatwoot для 
   `https://app.lancora.ru`;
 - no legacy Chatwoot host is part of the active production runtime baseline;
 - Netcup serves `https://lk.provgroup.ru` for the active tenant `provgroup`.
-  `pronalogi` is archived. Its data is retained and its host is unpublished.
+  The `pronalogi` portal and its Chatwoot inbox were retired on 27 November
+  2026. Its Chatwoot account still serves `Matrix / Element`.
 
 20 ноября 2026 владелец принял портал на Netcup с Chatwoot 4.20.0.
 Backend собран из `fix/thread-bootstrap-claims` поверх `d85cb9a`, с миграцией

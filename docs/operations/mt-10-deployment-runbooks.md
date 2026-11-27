@@ -243,8 +243,9 @@ baseline recovery is an explicit operation in the canonical deployment guide.
 ## Clean Reinstall Or Reconfigure
 
 For Netcup, use the [M4 forward-recovery procedure](../../../lancora-production-infrastructure/docs/runbooks/netcup-m4-cutover-20261119.md).
-It preserves both application databases, post-write files, queues and the archived
-tenant. The [Yandex reinstall record](production-clean-reinstall.md) documents the
+It preserves both application databases, post-write files and queues. For a
+backup predating the retirement of the Pronalogi portal, also consult the
+[production server notes](production-server-notes.md). The [Yandex reinstall record](production-clean-reinstall.md) documents the
 former installation. Its volume reset would discard Netcup customer data.
 
 ## Dedicated One-Tenant Provisioning

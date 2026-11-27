@@ -108,9 +108,10 @@ execution-plan детали здесь не хранятся.
   no legacy Chatwoot host is part of the active production runtime baseline.
 - Production portal is deployed at `https://lk.provgroup.ru` as tenant-aware
   install for `provgroup`, using Chatwoot base URL `https://app.lancora.ru`.
-- `pronalogi` was archived on 2026-11-16 at the owner's request; its data
-  is preserved. `provgroup` is the only active portal tenant. Telegram bridge
-  remains disabled.
+- The `pronalogi` portal was archived on 2026-11-16 and removed with its
+  Chatwoot portal inbox on 2026-11-27. Its Chatwoot account retains the
+  `Matrix / Element` inbox. `provgroup` is the only active portal tenant.
+  Telegram bridge remains disabled.
 - Historical `MT-10` production tenant smoke completed for the first two
   customer tenants: `pronalogi` (`https://lk.pronalogi.pro`, Chatwoot account `2`, API
   inbox `6`) and `provgroup` (`https://lk.provgroup.ru`, Chatwoot account `1`,
@@ -338,8 +339,8 @@ execution-plan детали здесь не хранятся.
 - Chatwoot message webhooks now commit dedupe and durable bounded work before
   acknowledgement; background processing recovers after restart and preserves
   unread/read ordering with source-scoped message-ID watermarks. Timeweb ran
-  this baseline as `4f83429` before the Netcup cutover; `provgroup` is the active tenant,
-  `pronalogi` stays archived and Telegram bridge stays disabled. See
+  this baseline as `4f83429` before the Netcup cutover. At cutover,
+  `provgroup` was active, `pronalogi` was archived and Telegram bridge was disabled. See
   [webhook-processing.md](../operations/webhook-processing.md).
 
 - Thread creation now uses durable tenant-scoped claims and short transactions;
